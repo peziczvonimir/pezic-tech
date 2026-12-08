@@ -3,15 +3,18 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { posix } from 'node:path';
 import { copy, languages, products } from './copy.mjs';
 import { legalCopy, legalSources, operator } from './legal.mjs';
+import { serviceCopy } from './service-copy.mjs';
+import { servicePage } from './service-page.mjs';
 
 const origin = 'https://pezic-tech.com/';
 const email = operator.email;
 const legal = ['legal/impressum.html', 'legal/datenschutz.html'];
 const sections = ['products', 'projects', 'engineering', 'about', 'contact'];
 const engineeringIcons = ['chip', 'screen', 'layers'];
-const pages = ['home', ...products.map(product => product.id), ...legal];
+const serviceId = '3d-druck';
+const pages = ['home', serviceId, ...products.map(product => product.id), ...legal];
 const pz04Asset = 'projects/pz-04/PZ-04-';
-const versionedAssets = ['css/pezic.css', 'js/site.js', pz04Asset + 'interaktivno.html'];
+const versionedAssets = ['css/pezic.css', 'css/service.css', 'js/site.js', 'js/service-form.js', pz04Asset + 'interaktivno.html'];
 const assetVersions = new Map(await Promise.all(versionedAssets.map(async path => {
   const contents = await readFile(new URL('../assets/' + path, import.meta.url), 'utf8');
   return [path, createHash('sha256').update(contents.replace(/\r\n/g, '\n')).digest('hex').slice(0, 12)];
@@ -120,7 +123,7 @@ function shell(lang, page) {
   };
   const asset = path => relative('assets/' + path) + (assetVersions.has(path) ? '?v=' + assetVersions.get(path) : '');
   const home = route(lang, 'home');
-  const section = id => (page === 'home' ? '' : home) + '#' + id;
+  const section = id => page === serviceId && id === 'contact' ? '#inquiry' : (page === 'home' ? '' : home) + '#' + id;
   const brand = `<a class="brand" href="${home}" aria-label="Pezic Tech Solutions · ${escape(t.home)}">
     <span class="brand-icon" aria-hidden="true"><img src="${asset('img/pezic-logo-color.png')}" alt="" width="1024" height="768"></span>
     <span class="brand-type" aria-hidden="true"><strong>PEZIC TECH</strong><small>SOLUTIONS</small></span>
@@ -135,6 +138,7 @@ function shell(lang, page) {
     <div class="wrap header-inner">
       ${brand}
       <nav class="nav" id="primary-nav" aria-label="${escape(t.navigation)}">
+        <a href="${route(lang, serviceId)}"${page === serviceId ? ' aria-current="page"' : ''}>${escape(serviceCopy[lang].nav)}</a>
         ${sections.map((id, index) => `<a href="${section(id)}">${escape(t.nav[index])}</a>`).join('')}
       </nav>
       <div class="header-tools">
@@ -147,7 +151,7 @@ function shell(lang, page) {
     <div class="wrap">
       <div class="footer-grid">
         ${brand}
-        <div><p class="micro">${escape(t.nav[0])}</p>${products.map(product => `<a href="${route(lang, product.id)}">${product.name}</a>`).join('')}<a href="${section('projects')}">${escape(t.nav[1])}</a></div>
+        <div><a href="${route(lang, serviceId)}">${escape(serviceCopy[lang].nav)}</a><p class="micro">${escape(t.nav[0])}</p>${products.map(product => `<a href="${route(lang, product.id)}">${product.name}</a>`).join('')}<a href="${section('projects')}">${escape(t.nav[1])}</a></div>
         <div><p class="micro">${escape(t.nav[4])}</p><a href="mailto:${email}">${email}</a></div>
         <div><p class="micro">${escape(t.legal)}</p>${legal.map((id, index) => `<a href="${route(lang, id)}">${escape(t.legalNames[index])}</a>`).join('')}</div>
       </div>
@@ -238,6 +242,12 @@ function homepage(lang, context) {
       <span id="app" class="legacy-anchor"></span><span id="process" class="legacy-anchor"></span>
     </div>
   </section>
+  <section class="service-teaser">
+    <div class="wrap service-teaser-inner">
+      <div><p class="eyebrow">${escape(serviceCopy[lang].nav)}</p><h2>${escape(serviceCopy[lang].headline)}</h2><p>${escape(serviceCopy[lang].intro)}</p></div>
+      <a class="button button-primary" href="${route(lang, serviceId)}">${escape(serviceCopy[lang].ask)}</a>
+    </div>
+  </section>
   ${featuredProject(lang, t, asset)}
   <section class="section engineering" id="engineering">
     <div class="wrap">
@@ -322,11 +332,13 @@ function render(lang, page) {
   const { t, asset, header, footer } = context;
   const product = products.find(item => item.id === page);
   const legalIndex = legal.indexOf(page);
-  const description = product ? t[page].description : legalIndex === 0 ? legalCopy[lang].imprint : legalIndex === 1 ? legalCopy[lang].scope : t.intro;
-  const title = product ? product.name + ' · Pezic Tech Solutions' : legalIndex >= 0
+  const isService = page === serviceId;
+  const service = serviceCopy[lang];
+  const description = isService ? service.description : product ? t[page].description : legalIndex === 0 ? legalCopy[lang].imprint : legalIndex === 1 ? legalCopy[lang].scope : t.intro;
+  const title = isService ? service.title + ' · PEZIC TECH' : product ? product.name + ' · Pezic Tech Solutions' : legalIndex >= 0
     ? t.legalNames[legalIndex] + ' · Pezic Tech Solutions'
     : 'Pezic Tech Solutions · ' + t.engineeringItems.map(([title]) => title).join(' / ');
-  const content = product ? productPage(lang, product, context) : legalIndex >= 0
+  const content = isService ? servicePage(lang, { ...context, email, escape, icon }) : product ? productPage(lang, product, context) : legalIndex >= 0
     ? legalPage(lang, legalIndex, context)
     : homepage(lang, context);
   const canonical = origin + pathFor(lang, page);
@@ -347,10 +359,12 @@ function render(lang, page) {
   <meta property="og:title" content="${escape(title)}">
   <meta property="og:description" content="${escape(description)}">
   <meta property="og:url" content="${canonical}">
-  <meta property="og:image" content="${origin}assets/img/pezic-logo-color.png">
+  <meta property="og:image" content="${origin}assets/img/${isService ? 'service/enclosure.webp' : 'pezic-logo-color.png'}">
   <link rel="icon" href="${asset('img/pezic-icon.svg')}" type="image/svg+xml">
   <link rel="stylesheet" href="${asset('css/pezic.css')}">
+  ${isService ? `<link rel="stylesheet" href="${asset('css/service.css')}">` : ''}
   <script src="${asset('js/site.js')}" defer></script>
+  ${isService ? `<script src="${asset('js/service-form.js')}" defer></script>` : ''}
 </head>
 <body id="top" data-page="${page}">
   ${header}
