@@ -3,7 +3,6 @@ import { materials, materialGroups, groupLabels } from './materials.mjs';
 
 const exampleImages = ['adapter', 'mount', 'enclosure', 'jig'];
 const servicesIcons = ['layers', 'layers', 'chip', 'layers', 'screen', 'layers'];
-const materialSource = 'https://store.bblcdn.com/s3/default/c36bd23b20bc493a90e3b5e27c32a9a4/X2D_spec.pdf';
 
 export function servicePage(lang, { asset, route, email, escape, icon }) {
   const c = serviceCopy[lang];
@@ -48,7 +47,6 @@ export function servicePage(lang, { asset, route, email, escape, icon }) {
       <summary>${escape(labels[group])}</summary><dl>${materialRows(group)}</dl>
     </details>`).join('')}
     <p class="service-note">${escape(c.materialNote)}</p>
-    <a class="service-source" href="${materialSource}">Bambu Lab X2D · ${escape(c.materialsTitle)} (PDF)</a>
   </div></section>
   <section class="service-section" id="process"><div class="wrap">
     <h2>${escape(c.processTitle)}</h2>

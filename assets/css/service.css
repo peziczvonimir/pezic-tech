@@ -42,7 +42,6 @@ body[data-page="3d-druck"] {
 .material-row dt { color: #79e1f4; font-family: var(--display); font-size: 1.16rem; font-weight: 700; margin-bottom: 9px; }
 .material-row dd { margin: 0; font-size: .96rem; line-height: 1.65; color: var(--service-muted); }
 .service-note { margin-top: 22px; max-width: 85ch; font-size: .95rem !important; }
-.service-source { display: inline-block; padding-block: 14px 0; color: #75dbf4; font-size: .88rem; text-decoration: underline; text-underline-offset: 4px; }
 .service-process { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; padding: 0; list-style: none; counter-reset: step; }
 .service-process li { padding: 23px 24px 10px 0; border-top: 2px solid #4d9fb5; }
 .service-process li + li { padding-left: 20px; border-left: 1px solid #2a4052; }
