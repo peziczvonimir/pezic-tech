@@ -20,7 +20,7 @@
   <meta property="og:url" content="https://pezic-tech.com/fr/suncro/">
   <meta property="og:image" content="https://pezic-tech.com/assets/img/pezic-logo-color.png">
   <link rel="icon" href="../../assets/img/pezic-icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="../../assets/css/pezic.css?v=4b4c96bb28ff">
+  <link rel="stylesheet" href="../../assets/css/pezic.css?v=cebfb68a1d87">
 
   <script src="../../assets/js/site.js?v=ed0776a87d94" defer></script>
 
@@ -34,8 +34,7 @@
     <span class="brand-type" aria-hidden="true"><strong>PEZIC TECH</strong><small>SOLUTIONS</small></span>
   </a>
       <nav class="nav" id="primary-nav" aria-label="Navigation principale">
-        <a href="../3d-druck/">Impression 3D &amp; CAO</a>
-        <a href="../#products">Produits</a><a href="../#projects">Projets 3D</a><a href="../#engineering">Ingénierie</a><a href="../#about">À propos</a><a href="../#contact">Contact</a>
+        <a href="../#engineering">Expertise</a><a href="../3d-druck/">Impression 3D &amp; CAO</a><a href="../#products" aria-current="page">Produits</a><a href="../#projects">Projets</a><a href="../#contact">Contact</a>
       </nav>
       <div class="header-tools">
         <details class="languages">
@@ -69,33 +68,45 @@
       </div>
     </div>
   </section>
-  <section class="section product-features solar">
+  <section class="section product-detail solar">
     <div class="wrap"><div class="section-heading"><h2>Suivi solaire</h2></div>
       <div class="feature-grid"><article><h3>Rayonnement actuel</h3><p>Consultez l’estimation du rayonnement solaire au niveau de votre capteur.</p></article><article><h3>Vue de la journée</h3><p>Suivez l’évolution du rayonnement et retrouvez les périodes ensoleillées relevées par le capteur.</p></article><article><h3>État de l’appareil</h3><p>Vérifiez si votre appareil SUNCRO est connecté.</p></article></div>
     </div>
   </section>
   <section class="section demo solar" id="app">
-    <div class="wrap demo-grid"><div><p class="eyebrow"><i></i>Aperçu interactif</p><h2>Découvrez le tableau de bord.</h2><p>Cet aperçu utilise des données de démonstration.</p></div><div class="demo-panel">
+    <div class="wrap demo-grid"><div><p class="kicker">Aperçu interactif</p><h2>Découvrez le tableau de bord.</h2><p>Cet aperçu utilise des données de démonstration.</p></div><div class="demo-panel">
         <div class="demo-heading"><span><i></i> SUNCRO</span><span>Aperçu interactif</span></div>
         <div class="demo-views"><details name="suncro-preview" open><summary>En ce moment</summary><div class="demo-reading"><span>Estimation du rayonnement solaire</span><strong>620 W/m²</strong></div></details><details name="suncro-preview"><summary>Vue de la journée</summary><div class="demo-reading"><span>Ensoleillement du jour</span><strong>2 h 15 min</strong></div></details><details name="suncro-preview"><summary>Appareil</summary><div class="demo-reading"><span>Connexion</span><strong>Appareil connecté</strong></div></details></div>
       </div></div>
   </section>
-  <section class="contact" id="contact">
+  <section class="section related" aria-labelledby="related-title">
+    <div class="wrap"><h2 id="related-title">Nos produits</h2>
+      <div class="related-grid"><a class="related-card thermal" href="../heatcontrol/"><img class="product-mark" src="../../assets/img/heatcontrol-mark.svg" alt="" width="40" height="40"><span><strong>HEATCONTROL</strong><small>Données et rapports sur le chauffage</small></span><svg class="icon" aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h11m-5-5 5 5-5 5"/></svg></a>
+        <a class="related-card service" href="../3d-druck/"><svg class="icon" aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m10 2.5 6.5 3.75v7.5L10 17.5l-6.5-3.75v-7.5L10 2.5Z"/><path d="m3.5 6.25 6.5 3.75 6.5-3.75M10 10v7.5"/></svg><span><strong>Impression 3D &amp; CAO</strong><small>Impression 3D sur mesure &amp; conception CAO</small></span><svg class="icon" aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h11m-5-5 5 5-5 5"/></svg></a>
+      </div>
+    </div>
+  </section>
+  <section class="contact" id="contact" aria-labelledby="contact-title">
     <div class="wrap contact-inner">
-      <div><h2>Une question ou une idée ?</h2><p>Écrivez-nous pour en savoir plus sur un produit, obtenir de l’aide ou proposer une collaboration.</p></div>
-      <a class="button button-primary" href="mailto:info@pezic-tech.com">info@pezic-tech.com<svg class="icon" aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15 15 5M6 5h9v9"/></svg></a>
+      <div class="contact-copy"><h2 id="contact-title">Une question ou une idée ?</h2><p>Écrivez-nous pour en savoir plus sur un produit, obtenir de l’aide ou proposer une collaboration.</p>
+        <div class="actions"><a class="button button-primary" href="mailto:info@pezic-tech.com">info@pezic-tech.com<svg class="icon" aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4.5" width="15" height="11" rx="2"/><path d="m3 5.5 7 5.5 7-5.5"/></svg></a><a class="button button-outline" href="../3d-druck/#inquiry">Demande d’impression 3D &amp; CAO<svg class="icon" aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h11m-5-5 5 5-5 5"/></svg></a></div>
+      </div>
+      <dl class="contact-card">
+        <div><dt><svg class="icon" aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4.5" width="15" height="11" rx="2"/><path d="m3 5.5 7 5.5 7-5.5"/></svg>E-mail</dt><dd><a href="mailto:info@pezic-tech.com">info@pezic-tech.com</a></dd></div>
+        <div><dt><svg class="icon" aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17.5s5.5-5 5.5-9.2a5.5 5.5 0 0 0-11 0c0 4.2 5.5 9.2 5.5 9.2Z"/><circle cx="10" cy="8.3" r="2"/></svg>Adresse</dt><dd>Zvonimir Pezic<br>Bauernstraße 34<br>71254 Ditzingen<br>Allemagne</dd></div>
+      </dl>
     </div>
   </section></main>
   <footer class="footer">
     <div class="wrap">
       <div class="footer-grid">
-        <a class="brand" href="../" aria-label="Pezic Tech Solutions · Accueil">
+        <div class="footer-brand"><a class="brand" href="../" aria-label="Pezic Tech Solutions · Accueil">
     <span class="brand-icon" aria-hidden="true"><img src="../../assets/img/pezic-logo-color.png" alt="" width="1024" height="768"></span>
     <span class="brand-type" aria-hidden="true"><strong>PEZIC TECH</strong><small>SOLUTIONS</small></span>
-  </a>
-        <div><a href="../3d-druck/">Impression 3D &amp; CAO</a><p class="micro">Produits</p><a href="./">SUNCRO</a><a href="../heatcontrol/">HEATCONTROL</a><a href="../#projects">Projets 3D</a></div>
-        <div><p class="micro">Contact</p><a href="mailto:info@pezic-tech.com">info@pezic-tech.com</a></div>
-        <div><p class="micro">Informations légales</p><a href="../legal/impressum.html">Mentions légales</a><a href="../legal/datenschutz.html">Confidentialité</a></div>
+  </a><p>Nous développons des systèmes électroniques et des logiciels. Nous concevons des pièces en CAO et fabriquons des prototypes et des pièces fonctionnelles par impression 3D.</p></div>
+        <div><p class="footer-title">Expertise</p><a href="../3d-druck/">Impression 3D &amp; CAO</a><a href="../#projects">PZ‑04</a><a href="../#engineering">Électronique et IoT</a></div>
+        <div><p class="footer-title">Produits</p><a href="./">SUNCRO</a><a href="../heatcontrol/">HEATCONTROL</a><a href="../#about">À propos de Pezic Tech</a></div>
+        <div><p class="footer-title">Contact</p><a href="mailto:info@pezic-tech.com">info@pezic-tech.com</a><span>71254 Ditzingen</span><a href="../legal/impressum.html">Mentions légales</a><a href="../legal/datenschutz.html">Confidentialité</a></div>
       </div>
       <div class="footer-bottom"><span>© 2026 Pezic Tech Solutions</span><a href="#top" aria-label="Retour en haut">↑</a></div>
     </div>

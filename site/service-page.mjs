@@ -2,7 +2,7 @@ import { serviceCopy } from './service-copy.mjs';
 import { materials, materialGroups, groupLabels } from './materials.mjs';
 
 const exampleImages = ['adapter', 'mount', 'enclosure', 'jig'];
-const servicesIcons = ['layers', 'layers', 'chip', 'layers', 'screen', 'layers'];
+const servicesIcons = ['drawing', 'cube', 'wrench', 'bracket', 'layers', 'copies'];
 
 export function servicePage(lang, { asset, route, email, escape, icon }) {
   const c = serviceCopy[lang];
@@ -15,7 +15,6 @@ export function servicePage(lang, { asset, route, email, escape, icon }) {
   return `<section class="service-hero" id="home">
     <div class="wrap service-hero-grid">
       <div class="service-hero-copy">
-        <p class="eyebrow">PEZIC TECH · ${escape(c.nav)}</p>
         <h1>${escape(c.headline)}</h1>
         <p class="service-lead">${escape(c.subhead)}</p>
         <div class="actions">${primary('#inquiry', c.ask)}<a class="button button-outline" href="#examples">${escape(c.explore)}</a></div>
@@ -64,7 +63,7 @@ export function servicePage(lang, { asset, route, email, escape, icon }) {
     <ul>${c.why.map(text => `<li>${escape(text)}</li>`).join('')}</ul>
   </div></section>
   <section class="service-section service-inquiry" id="inquiry"><div class="wrap service-inquiry-grid">
-    <div><p class="eyebrow">PEZIC TECH</p><h2>${escape(c.inquiryTitle)}</h2><p>${escape(c.inquiryIntro)}</p>
+    <div><p class="kicker">PEZIC TECH</p><h2>${escape(c.inquiryTitle)}</h2><p>${escape(c.inquiryIntro)}</p>
       <a class="service-email" href="mailto:${email}">${email}</a>
       <p class="service-note">${escape(f.filesNote)}</p>
     </div>
