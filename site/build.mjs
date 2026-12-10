@@ -14,6 +14,7 @@ const capabilityIcons = ['chip', 'code', 'drawing', 'layers', 'cube'];
 const serviceId = '3d-druck';
 const pages = ['home', serviceId, ...products.map(product => product.id), ...legal];
 const pz04Asset = 'projects/pz-04/PZ-04-';
+const locales = { de: 'de_DE', en: 'en_GB', hr: 'hr_HR', fr: 'fr_FR' };
 const versionedAssets = ['css/pezic.css', 'css/service.css', 'js/site.js', 'js/service-form.js', pz04Asset + 'interaktivno.html'];
 const assetVersions = new Map(await Promise.all(versionedAssets.map(async path => {
   const contents = await readFile(new URL('../assets/' + path, import.meta.url), 'utf8');
@@ -391,6 +392,65 @@ function legalPage(lang, index, { t, route }) {
   </div></section>`;
 }
 
+function structuredData(lang) {
+  const data = {
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    name: 'Pezic Tech Solutions',
+    url: origin + pathFor(lang, 'home'),
+    logo: origin + 'assets/img/pezic-logo-color.png',
+    email: email,
+    description: copy[lang].intro,
+    address: {
+      '@type': 'PostalAddress',
+      streetAddress: operator.street,
+      postalCode: operator.city.split(' ')[0],
+      addressLocality: operator.city.split(' ').slice(1).join(' '),
+      addressCountry: 'DE',
+    },
+  };
+  return JSON.stringify(data).replace(/</g, '\\u003c');
+}
+
+function notFoundPage() {
+  const notFound = {
+    de: ['Seite nicht gefunden', 'Diese Adresse gibt es auf pezic-tech.com nicht oder nicht mehr.', 'Zur Startseite'],
+    en: ['Page not found', 'This address doesn’t exist on pezic-tech.com, or it has moved.', 'Go to the homepage'],
+    hr: ['Stranica nije pronađena', 'Ova adresa ne postoji na pezic-tech.com ili je premještena.', 'Na početnu stranicu'],
+    fr: ['Page introuvable', 'Cette adresse n’existe pas sur pezic-tech.com ou a été déplacée.', 'Aller à l’accueil'],
+  };
+  const root = path => '/' + path;
+  const entries = Object.entries(notFound).map(([code, [title, text, link]]) => `<section class="not-found-item" lang="${code}">
+      <h2>${escape(title)}</h2><p>${escape(text)}</p>
+      <p class="not-found-links"><a class="text-link" href="${root(pathFor(code, 'home'))}">${escape(link)}${icon('arrow')}</a><a href="${root(pathFor(code, serviceId))}">${escape(serviceCopy[code].nav)}</a>${products.map(product => `<a href="${root(pathFor(code, product.id))}">${product.name}</a>`).join('')}</p>
+    </section>`).join('');
+  return `<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>404 · Pezic Tech Solutions</title>
+  <meta name="theme-color" content="#080e19">
+  <link rel="icon" href="/assets/img/pezic-icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/css/pezic.css?v=${assetVersions.get('css/pezic.css')}">
+</head>
+<body class="not-found">
+  <header class="header"><div class="wrap header-inner">
+    <a class="brand" href="/" aria-label="Pezic Tech Solutions"><span class="brand-icon" aria-hidden="true"><img src="/assets/img/pezic-logo-color.png" alt="" width="1024" height="768"></span><span class="brand-type" aria-hidden="true"><strong>PEZIC TECH</strong><small>SOLUTIONS</small></span></a>
+  </div></header>
+  <main class="not-found-main"><div class="wrap">
+    <p class="not-found-code" aria-hidden="true">404</p>
+    <h1 class="visually-hidden">404</h1>
+    <div class="not-found-grid">${entries}</div>
+  </div></main>
+</body>
+</html>
+`;
+}
+
 function render(lang, page) {
   const context = shell(lang, page);
   const { t, asset, header, footer } = context;
@@ -406,6 +466,7 @@ function render(lang, page) {
     ? legalPage(lang, legalIndex, context)
     : homepage(lang, context);
   const canonical = origin + pathFor(lang, page);
+  const shareImage = isService ? 'service' : product ? product.id : 'home';
   return `<!doctype html>
 <html lang="${lang}">
 <head>
@@ -420,10 +481,17 @@ function render(lang, page) {
   ${Object.keys(languages).map(code => `<link rel="alternate" hreflang="${code}" href="${origin + pathFor(code, page)}">`).join('\n  ')}
   <link rel="alternate" hreflang="x-default" href="${origin + pathFor('de', page)}">
   <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Pezic Tech Solutions">
+  <meta property="og:locale" content="${locales[lang]}">
+  ${Object.keys(languages).filter(code => code !== lang).map(code => `<meta property="og:locale:alternate" content="${locales[code]}">`).join('\n  ')}
   <meta property="og:title" content="${escape(title)}">
   <meta property="og:description" content="${escape(description)}">
   <meta property="og:url" content="${canonical}">
-  <meta property="og:image" content="${origin}assets/img/${isService ? 'service/enclosure.webp' : 'pezic-logo-color.png'}">
+  <meta property="og:image" content="${origin}assets/img/og/${shareImage}-${lang}.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="${escape(title)}">
+  <meta name="twitter:card" content="summary_large_image">${page === 'home' ? '\n  <script type="application/ld+json">' + structuredData(lang) + '</script>' : ''}
   <link rel="icon" href="${asset('img/pezic-icon.svg')}" type="image/svg+xml">
   <link rel="stylesheet" href="${asset('css/pezic.css')}">
   ${isService ? `<link rel="stylesheet" href="${asset('css/service.css')}">` : ''}
@@ -447,6 +515,8 @@ for (const lang of Object.keys(languages)) {
     await writeFile(file, render(lang, page).replace(/[ \t]+$/gm, ''));
   }
 }
+
+await writeFile(new URL('../404.html', import.meta.url), notFoundPage().replace(/[ \t]+$/gm, ''));
 
 const sitemap = Object.keys(languages).flatMap(lang =>
   pages.filter(page => !legal.includes(page)).map(page => `  <url><loc>${origin + pathFor(lang, page)}</loc></url>`));
