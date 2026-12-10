@@ -99,6 +99,24 @@ if (document.body.dataset.page === 'home') {
     document.querySelectorAll('.product-card .product-graphic, .project-media').forEach(item => revealObserver.observe(item));
   }
 
+  // Highlight the navigation entry of the section in view.
+  const sectionLinks = new Map([...navigation.querySelectorAll('a[href^="#"]')].map(link => [link.hash.slice(1), link]));
+  if ('IntersectionObserver' in window) {
+    const spy = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        const link = sectionLinks.get(entry.target.id);
+        if (!link) continue;
+        if (entry.isIntersecting) {
+          sectionLinks.forEach(other => other.classList.remove('is-active'));
+          link.classList.add('is-active');
+        } else {
+          link.classList.remove('is-active');
+        }
+      }
+    }, { rootMargin: '-45% 0px -50% 0px' });
+    sectionLinks.forEach((link, id) => { const target = document.getElementById(id); if (target) spy.observe(target); });
+  }
+
   const destinations = { '#suncro': 'suncro/', '#app': 'suncro/#app', '#process': 'suncro/', '#support': '#contact' };
   const redirectLegacySection = () => {
     if (Object.hasOwn(destinations, location.hash)) location.replace(destinations[location.hash]);

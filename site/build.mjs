@@ -4,16 +4,17 @@ import { posix } from 'node:path';
 import { copy, languages, products } from './copy.mjs';
 import { legalCopy, legalSources, operator } from './legal.mjs';
 import { serviceCopy } from './service-copy.mjs';
+import { homeCopy } from './home-copy.mjs';
 import { servicePage } from './service-page.mjs';
 
 const origin = 'https://pezic-tech.com/';
 const email = operator.email;
 const legal = ['legal/impressum.html', 'legal/datenschutz.html'];
-const sections = ['products', 'projects', 'engineering', 'about', 'contact'];
-const engineeringIcons = ['chip', 'screen', 'layers'];
+const capabilityIcons = ['chip', 'code', 'drawing', 'layers', 'cube'];
 const serviceId = '3d-druck';
 const pages = ['home', serviceId, ...products.map(product => product.id), ...legal];
 const pz04Asset = 'projects/pz-04/PZ-04-';
+const locales = { de: 'de_DE', en: 'en_GB', hr: 'hr_HR', fr: 'fr_FR' };
 const versionedAssets = ['css/pezic.css', 'css/service.css', 'js/site.js', 'js/service-form.js', pz04Asset + 'interaktivno.html'];
 const assetVersions = new Map(await Promise.all(versionedAssets.map(async path => {
   const contents = await readFile(new URL('../assets/' + path, import.meta.url), 'utf8');
@@ -40,6 +41,14 @@ const icons = {
   screen: '<rect x="2.5" y="4" width="15" height="12" rx="2"/><path d="m5 12 3-3 3 2 4-4"/>',
   globe: '<circle cx="10" cy="10" r="7"/><ellipse cx="10" cy="10" rx="3.2" ry="7"/><path d="M3 10h14"/>',
   menu: '<path d="M3 6h14M3 10h14M3 14h14"/>',
+  code: '<path d="m7 6-4 4 4 4m6-8 4 4-4 4M11 4 9 16"/>',
+  drawing: '<path d="M3 17h14M3 17V3m0 14 9-9m-6 9a6 6 0 0 0-3-5.2M10 3h4v4"/>',
+  cube: '<path d="m10 2.5 6.5 3.75v7.5L10 17.5l-6.5-3.75v-7.5L10 2.5Z"/><path d="m3.5 6.25 6.5 3.75 6.5-3.75M10 10v7.5"/>',
+  mail: '<rect x="2.5" y="4.5" width="15" height="11" rx="2"/><path d="m3 5.5 7 5.5 7-5.5"/>',
+  wrench: '<path d="M12.5 3.5a4 4 0 0 0-4.6 5.3L3.5 13.2a1.6 1.6 0 0 0 2.3 2.3l4.4-4.4a4 4 0 0 0 5.3-4.6l-2.4 2.4-2.3-.6-.6-2.3 2.3-2.5Z"/>',
+  bracket: '<path d="M4 3v14h12M4 10h6a2 2 0 0 0 2-2V3"/><circle cx="8" cy="14" r="1"/><circle cx="12" cy="14" r="1"/>',
+  copies: '<rect x="3" y="7" width="9" height="9" rx="1.5"/><path d="M7 7V4.5A1.5 1.5 0 0 1 8.5 3h7A1.5 1.5 0 0 1 17 4.5v7a1.5 1.5 0 0 1-1.5 1.5H12"/>',
+  pin: '<path d="M10 17.5s5.5-5 5.5-9.2a5.5 5.5 0 0 0-11 0c0 4.2 5.5 9.2 5.5 9.2Z"/><circle cx="10" cy="8.3" r="2"/>',
 };
 
 function icon(name) {
@@ -97,23 +106,22 @@ function productArt(product, label, sample) {
   </div>`;
 }
 
-function signalStrip(t, asset) {
-  const fields = t.engineeringItems.map(([title], index) =>
-    `<li>${icon(engineeringIcons[index])}${escape(title)}</li>`);
+function signalStrip(lang, asset) {
+  const fields = homeCopy[lang].capabilities.map(([title], index) =>
+    `<li>${icon(capabilityIcons[index])}${escape(title)}</li>`);
   const brands = products.map(product => `<li>${productMark(product, asset)}${product.name}</li>`);
   const row = [...fields, ...brands].join('');
   return `<div class="signal-strip">
-    <div class="wrap signal-inner">
-      <div class="signal-window"><div class="signal-track">
-        <ul class="signal-group" role="list">${row}</ul>
-        <ul class="signal-group signal-repeat" aria-hidden="true">${row}</ul>
-      </div></div>
-    </div>
+    <div class="signal-window"><div class="signal-track">
+      <ul class="signal-group" role="list">${row}</ul>
+      <ul class="signal-group signal-repeat" aria-hidden="true">${row}</ul>
+    </div></div>
   </div>`;
 }
 
 function shell(lang, page) {
   const t = copy[lang];
+  const h = homeCopy[lang];
   const url = pathFor(lang, page);
   const directory = url.endsWith('.html') ? posix.dirname(url) : url || '.';
   const relative = target => posix.relative(directory, target || '.') || '.';
@@ -123,7 +131,7 @@ function shell(lang, page) {
   };
   const asset = path => relative('assets/' + path) + (assetVersions.has(path) ? '?v=' + assetVersions.get(path) : '');
   const home = route(lang, 'home');
-  const section = id => page === serviceId && id === 'contact' ? '#inquiry' : (page === 'home' ? '' : home) + '#' + id;
+  const section = id => (page === 'home' ? '' : home) + '#' + id;
   const brand = `<a class="brand" href="${home}" aria-label="Pezic Tech Solutions · ${escape(t.home)}">
     <span class="brand-icon" aria-hidden="true"><img src="${asset('img/pezic-logo-color.png')}" alt="" width="1024" height="768"></span>
     <span class="brand-type" aria-hidden="true"><strong>PEZIC TECH</strong><small>SOLUTIONS</small></span>
@@ -133,13 +141,19 @@ function shell(lang, page) {
     <ul>${Object.entries(languages).map(([code, label]) =>
       `<li><a href="${route(code, page)}" lang="${code}" hreflang="${code}" data-language${code === lang ? ' aria-current="page"' : ''}><span>${label}</span><small>${code.toUpperCase()}</small></a></li>`).join('')}</ul>
   </details>`;
+  const navItems = [
+    [section('engineering'), h.nav.engineering],
+    [route(lang, serviceId), serviceCopy[lang].nav, page === serviceId],
+    [section('products'), h.nav.products, products.some(product => product.id === page)],
+    [section('projects'), h.nav.projects],
+    [page === serviceId ? '#inquiry' : section('contact'), h.nav.contact],
+  ];
   const header = `<a class="skip" href="#main">${escape(t.skip)}</a>
   <header class="header">
     <div class="wrap header-inner">
       ${brand}
       <nav class="nav" id="primary-nav" aria-label="${escape(t.navigation)}">
-        <a href="${route(lang, serviceId)}"${page === serviceId ? ' aria-current="page"' : ''}>${escape(serviceCopy[lang].nav)}</a>
-        ${sections.map((id, index) => `<a href="${section(id)}">${escape(t.nav[index])}</a>`).join('')}
+        ${navItems.map(([href, label, current]) => `<a href="${href}"${current ? ' aria-current="page"' : ''}>${escape(label)}</a>`).join('')}
       </nav>
       <div class="header-tools">
         ${languagePicker}
@@ -150,42 +164,49 @@ function shell(lang, page) {
   const footer = `<footer class="footer">
     <div class="wrap">
       <div class="footer-grid">
-        ${brand}
-        <div><a href="${route(lang, serviceId)}">${escape(serviceCopy[lang].nav)}</a><p class="micro">${escape(t.nav[0])}</p>${products.map(product => `<a href="${route(lang, product.id)}">${product.name}</a>`).join('')}<a href="${section('projects')}">${escape(t.nav[1])}</a></div>
-        <div><p class="micro">${escape(t.nav[4])}</p><a href="mailto:${email}">${email}</a></div>
-        <div><p class="micro">${escape(t.legal)}</p>${legal.map((id, index) => `<a href="${route(lang, id)}">${escape(t.legalNames[index])}</a>`).join('')}</div>
+        <div class="footer-brand">${brand}<p>${escape(t.intro)}</p></div>
+        <div><p class="footer-title">${escape(h.nav.engineering)}</p><a href="${route(lang, serviceId)}">${escape(serviceCopy[lang].nav)}</a><a href="${section('projects')}">PZ‑04</a><a href="${section('engineering')}">${escape(h.capabilities[0][0])}</a></div>
+        <div><p class="footer-title">${escape(h.nav.products)}</p>${products.map(product => `<a href="${route(lang, product.id)}">${product.name}</a>`).join('')}<a href="${section('about')}">${escape(h.aboutTitle)}</a></div>
+        <div><p class="footer-title">${escape(h.nav.contact)}</p><a href="mailto:${email}">${email}</a><span>${escape(operator.city)}</span>${legal.map((id, index) => `<a href="${route(lang, id)}">${escape(t.legalNames[index])}</a>`).join('')}</div>
       </div>
       <div class="footer-bottom"><span>© ${new Date().getUTCFullYear()} Pezic Tech Solutions</span><a href="#top" aria-label="${escape(t.top)}">↑</a></div>
     </div>
   </footer>`;
-  return { t, asset, header, footer, route, section };
+  return { t, h, asset, header, footer, route, section };
 }
 
-function contact(t) {
-  return `<section class="contact" id="contact">
+function contact(lang, { t, h, route }) {
+  return `<section class="contact" id="contact" aria-labelledby="contact-title">
     <div class="wrap contact-inner">
-      <div><h2>${escape(t.contactTitle)}</h2><p>${escape(t.contactText)}</p></div>
-      ${button('mailto:' + email, email, 'primary', 'external')}
+      <div class="contact-copy"><h2 id="contact-title">${escape(t.contactTitle)}</h2><p>${escape(t.contactText)}</p>
+        <div class="actions">${button('mailto:' + email, email, 'primary', 'mail')}${button(route(lang, serviceId, '#inquiry'), h.inquiryLink, 'outline')}</div>
+      </div>
+      <dl class="contact-card">
+        <div><dt>${icon('mail')}${escape(h.emailLabel)}</dt><dd><a href="mailto:${email}">${email}</a></dd></div>
+        <div><dt>${icon('pin')}${escape(h.addressLabel)}</dt><dd>${escape(operator.name)}<br>${escape(operator.street)}<br>${escape(operator.city)}<br>${escape(legalCopy[lang].country)}</dd></div>
+      </dl>
     </div>
   </section>`;
 }
 
-function featuredProject(lang, t, asset) {
+function featuredProject(lang, { t, h, asset }) {
   const p = t.project;
   const projectAsset = name => asset(pz04Asset + name);
   const localizedAsset = (name, extension) => projectAsset(name + (lang === 'hr' ? '' : '-' + lang) + '.' + extension);
   return `<section class="section projects" id="projects" aria-labelledby="project-title">
     <div class="wrap project-grid">
       <div class="project-copy">
-        <p class="eyebrow">${icon('layers')}${escape(t.nav[1])}</p>
+        <p class="kicker">${escape(h.projectKind)}</p>
         <h2 id="project-title">${escape(p.title)}</h2>
         <p>${escape(p.description)}</p>
+        <dl class="spec-sheet" aria-label="${escape(h.specsLabel)}">${h.specs.map(([label, value]) => `<div><dt>${escape(label)}</dt><dd>${escape(value)}</dd></div>`).join('')}</dl>
         <div class="actions project-actions">
           <button type="button" class="button button-primary" data-project-toggle aria-expanded="false" aria-controls="project-viewer" hidden>
             <span data-open-label>${escape(p.open)}</span><span data-close-label hidden>${escape(p.close)}</span>${icon('down')}
           </button>
           <a class="button button-outline" href="${localizedAsset('tehnicki-crtez', 'pdf')}" download>${escape(p.pdf)}${icon('download')}</a>
         </div>
+        <p class="project-hint">${escape(h.viewerHint)}</p>
       </div>
       <figure class="project-media">
         <img src="${localizedAsset('rastavljeni-prikaz', 'png')}" alt="${escape(p.imageAlt)}" width="1600" height="1060" loading="lazy" decoding="async">
@@ -200,39 +221,74 @@ function featuredProject(lang, t, asset) {
   </section>`;
 }
 
+function capabilityArt(index) {
+  if (index === 2) return `<svg class="capability-art" aria-hidden="true" viewBox="0 0 320 150" fill="none">
+      <g class="art-part"><path d="M40 112V52h60l22 22h120v38H40Z"/><circle cx="72" cy="82" r="12"/><circle cx="214" cy="93" r="7"/></g>
+      <g class="art-dim"><path d="M40 132h202M40 126v12M242 126v12M262 74v38M256 74h12M256 112h12"/><path d="m40 132 8-3v6l-8-3Zm202 0-8-3v6l8-3Zm20-58-3 8h6l-3-8Zm0 38-3-8h6l-3 8Z" class="art-arrow"/></g>
+      <g class="art-center"><path d="M72 62v40M52 82h40M214 81v24M202 93h24"/></g>
+    </svg>`;
+  if (index === 3) return `<svg class="capability-art" aria-hidden="true" viewBox="0 0 320 150" fill="none">
+      <g class="art-layers">${Array.from({ length: 9 }, (_, row) => `<path d="M${70 + row * 3} ${124 - row * 10}h${180 - row * 6}"/>`).join('')}</g>
+      <path class="art-dim" d="M276 34v90M270 34h12M270 124h12"/>
+    </svg>`;
+  return '';
+}
+
 function homepage(lang, context) {
-  const { t, asset, route } = context;
+  const { t, h, asset, route } = context;
+  const s = serviceCopy[lang];
+  const order = [2, 3, 0, 1, 4];
+  const sheetLinks = ['#contact', '#products', route(lang, serviceId), '#projects'];
   return `<section class="hero" id="home">
-    <div class="wrap hero-grid">
-      <div class="hero-copy">
-        <p class="eyebrow"><i></i>Pezic Tech Solutions</p>
-        <h1><span class="hero-line">${escape(t.headline[0])}</span> <span class="hero-line hero-accent">${escape(t.headline[1])}</span></h1>
-        <p class="hero-intro">${escape(t.intro)}</p>
-        <div class="actions">${button('#products', t.explore, 'primary', 'down')}${button('#projects', t.nav[1], 'outline', 'down')}</div>
+    <div class="wrap hero-sheet">
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <h1><span class="hero-line">${escape(t.headline[0])}</span> <span class="hero-line hero-line-2">${escape(t.headline[1])}</span></h1>
+          <p class="hero-intro">${escape(t.intro)}</p>
+          <div class="actions">${button('#engineering', h.heroPrimary, 'primary', 'down')}${button(route(lang, serviceId, '#inquiry'), s.ask, 'outline')}</div>
+        </div>
+        <div class="board" aria-hidden="true">
+          <img class="board-photo" src="${asset('img/pezic-circuit-1120.webp')}"
+            srcset="${asset('img/pezic-circuit-640.webp')} 640w, ${asset('img/pezic-circuit-1120.webp')} 1120w"
+            sizes="(max-width: 720px) calc(100vw - 40px), (max-width: 1280px) 47vw, 610px"
+            width="1120" height="1400" fetchpriority="high" alt="">
+          ${board()}
+          <div class="hero-logo"><img src="${asset('img/pezic-logo-color.png')}" alt="" width="1024" height="768"></div>
+          <span class="reg reg-tl"></span><span class="reg reg-tr"></span><span class="reg reg-bl"></span><span class="reg reg-br"></span>
+        </div>
       </div>
-      <div class="board" aria-hidden="true">
-        <img class="board-photo" src="${asset('img/pezic-circuit-1120.webp')}"
-          srcset="${asset('img/pezic-circuit-640.webp')} 640w, ${asset('img/pezic-circuit-1120.webp')} 1120w"
-          sizes="(max-width: 720px) calc(100vw - 40px), (max-width: 1280px) 47vw, 610px"
-          width="1120" height="1400" fetchpriority="high" alt="">
-        ${board()}
-        <div class="hero-logo"><img src="${asset('img/pezic-logo-color.png')}" alt="" width="1024" height="768"></div>
-      </div>
+      <dl class="title-block">${h.sheet.map(([label, value], index) =>
+        `<div><dt>${escape(label)}</dt><dd><a href="${sheetLinks[index]}">${escape(value)}</a></dd></div>`).join('')}</dl>
     </div>
-    ${signalStrip(t, asset)}
+    ${signalStrip(lang, asset)}
   </section>
-  <section class="section portfolio" id="products">
+  <section class="section capabilities" id="engineering" aria-labelledby="capabilities-title">
     <div class="wrap">
-      <div class="section-heading"><h2>${escape(t.productTitle)}</h2></div>
+      <div class="section-heading"><h2 id="capabilities-title">${escape(h.capabilitiesTitle)}</h2><p>${escape(h.capabilitiesIntro)}</p></div>
+      <div class="capability-grid">${order.map(index => {
+        const [title, text] = h.capabilities[index];
+        const featured = index === 2 || index === 3;
+        return `<article class="capability${featured ? ' capability-featured' : ''}">
+          <div class="capability-icon">${icon(capabilityIcons[index])}</div>
+          <h3>${escape(title)}</h3><p>${escape(text)}</p>
+          ${featured ? capabilityArt(index) + `<a class="text-link" href="${route(lang, serviceId)}">${escape(h.serviceLink)}${icon('arrow')}</a>` : ''}
+        </article>`;
+      }).join('')}</div>
+    </div>
+  </section>
+  <section class="section portfolio" id="products" aria-labelledby="products-title">
+    <div class="wrap">
+      <div class="section-heading"><h2 id="products-title">${escape(t.productTitle)}</h2><p>${escape(h.productsIntro)}</p></div>
       <div class="product-grid">
         ${products.map(product => {
           const p = t[product.id];
           return `<article class="product-card ${product.theme}" id="${product.id}">
             <a href="${route(lang, product.id)}" aria-labelledby="link-${product.id} name-${product.id}">
               <div class="product-copy">
-                <div class="product-identity">${productMark(product, asset)}<div><p class="micro">${escape(p.category)}</p><h3 id="name-${product.id}">${product.name}</h3></div></div>
+                <div class="product-identity">${productMark(product, asset)}<div><p class="product-category">${escape(p.category)}</p><h3 id="name-${product.id}">${product.name}</h3></div></div>
                 <p>${escape(p.description)}</p>
-                <span class="product-link" id="link-${product.id}">${escape(t.productLink)} ${icon('external')}</span>
+                <ul class="product-features" role="list">${p.features.map(([title]) => `<li>${escape(title)}</li>`).join('')}</ul>
+                <span class="product-link" id="link-${product.id}">${escape(t.productLink)} ${icon('arrow')}</span>
               </div>
               ${productArt(product, p.visual, t.sample)}
             </a>
@@ -242,27 +298,25 @@ function homepage(lang, context) {
       <span id="app" class="legacy-anchor"></span><span id="process" class="legacy-anchor"></span>
     </div>
   </section>
-  <section class="service-teaser">
-    <div class="wrap service-teaser-inner">
-      <div><p class="eyebrow">${escape(serviceCopy[lang].nav)}</p><h2>${escape(serviceCopy[lang].headline)}</h2><p>${escape(serviceCopy[lang].intro)}</p></div>
-      <a class="button button-primary" href="${route(lang, serviceId)}">${escape(serviceCopy[lang].ask)}</a>
+  ${featuredProject(lang, context)}
+  <section class="service-band" aria-labelledby="service-band-title">
+    <div class="wrap service-band-inner">
+      <div class="service-band-copy">
+        <p class="kicker">${escape(s.nav)}</p>
+        <h2 id="service-band-title">${escape(h.serviceTitle)}</h2>
+        <p>${escape(s.subhead)}</p>
+        <div class="actions">${button(route(lang, serviceId, '#inquiry'), s.ask, 'primary')}${button(route(lang, serviceId), h.serviceLink, 'outline')}</div>
+      </div>
+      <ol class="step-rail" aria-label="${escape(s.processTitle)}">${s.process.map(([title]) => `<li>${escape(title)}</li>`).join('')}</ol>
     </div>
   </section>
-  ${featuredProject(lang, t, asset)}
-  <section class="section engineering" id="engineering">
-    <div class="wrap">
-      <div class="section-heading"><h2>${escape(t.engineeringTitle)}</h2></div>
-      <div class="engineering-grid">${t.engineeringItems.map(([title, description], index) =>
-        `<article><div class="stage-icon">${icon(engineeringIcons[index])}</div><h3>${escape(title)}</h3><p>${escape(description)}</p></article>`).join('')}</div>
-    </div>
-  </section>
-  <section class="section about" id="about">
+  <section class="section about" id="about" aria-labelledby="about-title">
     <div class="wrap about-grid">
-      <h2>${escape(t.nav[3])}</h2><p>${escape(t.aboutText)}</p>
+      <h2 id="about-title">${escape(h.aboutTitle)}</h2><p>${escape(t.aboutText)}</p>
     </div>
   </section>
   <div id="support" class="legacy-anchor"></div>
-  ${contact(t)}`;
+  ${contact(lang, context)}`;
 }
 
 function productPage(lang, product, context) {
@@ -291,15 +345,26 @@ function productPage(lang, product, context) {
       </div>
     </div>
   </section>
-  <section class="section product-features ${product.theme}">
+  <section class="section product-detail ${product.theme}">
     <div class="wrap"><div class="section-heading"><h2>${escape(p.category)}</h2></div>
       <div class="feature-grid">${p.features.map(([title, description]) => `<article><h3>${escape(title)}</h3><p>${escape(description)}</p></article>`).join('')}</div>
     </div>
   </section>
   ${demo ? `<section class="section demo ${product.theme}" id="app">
-    <div class="wrap demo-grid"><div><p class="eyebrow"><i></i>${escape(p.demo)}</p><h2>${escape(p.demoTitle)}</h2><p>${escape(p.demoNote)}</p></div>${demo}</div>
+    <div class="wrap demo-grid"><div><p class="kicker">${escape(p.demo)}</p><h2>${escape(p.demoTitle)}</h2><p>${escape(p.demoNote)}</p></div>${demo}</div>
   </section>` : ''}
-  ${contact(t)}`;
+  ${otherProducts(lang, product, context)}
+  ${contact(lang, context)}`;
+}
+
+function otherProducts(lang, current, { t, asset, route }) {
+  return `<section class="section related" aria-labelledby="related-title">
+    <div class="wrap"><h2 id="related-title">${escape(t.productTitle)}</h2>
+      <div class="related-grid">${products.filter(product => product.id !== current.id).map(product => `<a class="related-card ${product.theme}" href="${route(lang, product.id)}">${productMark(product, asset)}<span><strong>${product.name}</strong><small>${escape(t[product.id].category)}</small></span>${icon('arrow')}</a>`).join('')}
+        <a class="related-card service" href="${route(lang, serviceId)}">${icon('cube')}<span><strong>${escape(serviceCopy[lang].nav)}</strong><small>${escape(serviceCopy[lang].title)}</small></span>${icon('arrow')}</a>
+      </div>
+    </div>
+  </section>`;
 }
 
 function legalPage(lang, index, { t, route }) {
@@ -313,7 +378,7 @@ function legalPage(lang, index, { t, route }) {
     ${escape(operator.street)}<br>${escape(operator.city)}<br>${escape(notice.country)}<br>
     <a href="mailto:${email}">${email}</a></address>`;
   return `<section class="section legal-page"><div class="wrap">
-    <p class="eyebrow"><i></i>${escape(t.legal)}</p>
+    <p class="kicker">${escape(t.legal)}</p>
     <h1>${escape(t.legalNames[index])}</h1>
     <p>${escape(privacy ? notice.scope : notice.imprint)}</p>
     <h2>${escape(privacy ? notice.controller : notice.operator)}</h2>
@@ -325,6 +390,65 @@ function legalPage(lang, index, { t, route }) {
     </section>`).join('') + `<p class="legal-links">${sourceLinks(['heatcontrol'])}</p>` : ''}
     <p class="legal-links"><a href="${route(lang, legal[1 - index])}">${escape(t.legalNames[1 - index])}</a></p>
   </div></section>`;
+}
+
+function structuredData(lang) {
+  const data = {
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    name: 'Pezic Tech Solutions',
+    url: origin + pathFor(lang, 'home'),
+    logo: origin + 'assets/img/pezic-logo-color.png',
+    email: email,
+    description: copy[lang].intro,
+    address: {
+      '@type': 'PostalAddress',
+      streetAddress: operator.street,
+      postalCode: operator.city.split(' ')[0],
+      addressLocality: operator.city.split(' ').slice(1).join(' '),
+      addressCountry: 'DE',
+    },
+  };
+  return JSON.stringify(data).replace(/</g, '\\u003c');
+}
+
+function notFoundPage() {
+  const notFound = {
+    de: ['Seite nicht gefunden', 'Diese Adresse gibt es auf pezic-tech.com nicht oder nicht mehr.', 'Zur Startseite'],
+    en: ['Page not found', 'This address doesn’t exist on pezic-tech.com, or it has moved.', 'Go to the homepage'],
+    hr: ['Stranica nije pronađena', 'Ova adresa ne postoji na pezic-tech.com ili je premještena.', 'Na početnu stranicu'],
+    fr: ['Page introuvable', 'Cette adresse n’existe pas sur pezic-tech.com ou a été déplacée.', 'Aller à l’accueil'],
+  };
+  const root = path => '/' + path;
+  const entries = Object.entries(notFound).map(([code, [title, text, link]]) => `<section class="not-found-item" lang="${code}">
+      <h2>${escape(title)}</h2><p>${escape(text)}</p>
+      <p class="not-found-links"><a class="text-link" href="${root(pathFor(code, 'home'))}">${escape(link)}${icon('arrow')}</a><a href="${root(pathFor(code, serviceId))}">${escape(serviceCopy[code].nav)}</a>${products.map(product => `<a href="${root(pathFor(code, product.id))}">${product.name}</a>`).join('')}</p>
+    </section>`).join('');
+  return `<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>404 · Pezic Tech Solutions</title>
+  <meta name="theme-color" content="#080e19">
+  <link rel="icon" href="/assets/img/pezic-icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/css/pezic.css?v=${assetVersions.get('css/pezic.css')}">
+</head>
+<body class="not-found">
+  <header class="header"><div class="wrap header-inner">
+    <a class="brand" href="/" aria-label="Pezic Tech Solutions"><span class="brand-icon" aria-hidden="true"><img src="/assets/img/pezic-logo-color.png" alt="" width="1024" height="768"></span><span class="brand-type" aria-hidden="true"><strong>PEZIC TECH</strong><small>SOLUTIONS</small></span></a>
+  </div></header>
+  <main class="not-found-main"><div class="wrap">
+    <p class="not-found-code" aria-hidden="true">404</p>
+    <h1 class="visually-hidden">404</h1>
+    <div class="not-found-grid">${entries}</div>
+  </div></main>
+</body>
+</html>
+`;
 }
 
 function render(lang, page) {
@@ -342,6 +466,7 @@ function render(lang, page) {
     ? legalPage(lang, legalIndex, context)
     : homepage(lang, context);
   const canonical = origin + pathFor(lang, page);
+  const shareImage = isService ? 'service' : product ? product.id : 'home';
   return `<!doctype html>
 <html lang="${lang}">
 <head>
@@ -356,10 +481,17 @@ function render(lang, page) {
   ${Object.keys(languages).map(code => `<link rel="alternate" hreflang="${code}" href="${origin + pathFor(code, page)}">`).join('\n  ')}
   <link rel="alternate" hreflang="x-default" href="${origin + pathFor('de', page)}">
   <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Pezic Tech Solutions">
+  <meta property="og:locale" content="${locales[lang]}">
+  ${Object.keys(languages).filter(code => code !== lang).map(code => `<meta property="og:locale:alternate" content="${locales[code]}">`).join('\n  ')}
   <meta property="og:title" content="${escape(title)}">
   <meta property="og:description" content="${escape(description)}">
   <meta property="og:url" content="${canonical}">
-  <meta property="og:image" content="${origin}assets/img/${isService ? 'service/enclosure.webp' : 'pezic-logo-color.png'}">
+  <meta property="og:image" content="${origin}assets/img/og/${shareImage}-${lang}.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="${escape(title)}">
+  <meta name="twitter:card" content="summary_large_image">${page === 'home' ? '\n  <script type="application/ld+json">' + structuredData(lang) + '</script>' : ''}
   <link rel="icon" href="${asset('img/pezic-icon.svg')}" type="image/svg+xml">
   <link rel="stylesheet" href="${asset('css/pezic.css')}">
   ${isService ? `<link rel="stylesheet" href="${asset('css/service.css')}">` : ''}
@@ -383,6 +515,8 @@ for (const lang of Object.keys(languages)) {
     await writeFile(file, render(lang, page).replace(/[ \t]+$/gm, ''));
   }
 }
+
+await writeFile(new URL('../404.html', import.meta.url), notFoundPage().replace(/[ \t]+$/gm, ''));
 
 const sitemap = Object.keys(languages).flatMap(lang =>
   pages.filter(page => !legal.includes(page)).map(page => `  <url><loc>${origin + pathFor(lang, page)}</loc></url>`));
